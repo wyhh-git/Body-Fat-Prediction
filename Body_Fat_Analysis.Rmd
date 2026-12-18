@@ -1,0 +1,435 @@
+---
+title: "Final Project: Bodyfat"
+author: "Yiheng Wang"
+date: "2026-03-24"
+output: html_document
+---
+
+```{r setup, include=FALSE, echo=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+#Load packages
+#install.packages("tree")
+library(knitr)
+library(ggplot2)
+library(GGally)
+library(ggcorrplot)
+library(jtools)
+library(tree)
+```
+
+## **Introduction**
+This project examines the relationship between body measurements and body fat percentage using the Body Fat dataset. Body fat percentage is an important indicator of health and body composition, and understanding its determinants can provide insights into physical fitness and health risks. Besides, the objective of this study is to identify which body measurements are most strongly associated with body fat percentage. The response variable in this analysis is BodyFat, while the explanatory variables include Age, Weight, Height, Abdomen, Chest, and Hip.
+
+## **Research Questions**
+
+- Can body measurements accurately predict body fat percentage?
+
+- Which variables are the most important predictors of body fat?
+
+- Which model performs better: linear regression or regression tree?
+
+## **The Data**
+The dataset used in this project is the Body Fat dataset, which contains 252 observations and 15 variables. The dataset includes demographic information and body measurements such as age, weight, height,neck, chest,abdomen,hip, thigh, knee, ankle, biceps, forearm and wrist.
+```{r, echo=FALSE}
+# Read the dataset
+bodyfat <- read.csv("bodyfat.csv")
+#dim of data
+dim(bodyfat)
+# Create a table similar to str()
+structure_table <- data.frame(
+  Variable = names(bodyfat),
+  Type = sapply(bodyfat, class)
+)
+
+kable(
+  structure_table,
+  caption = "Table 1: Structure of the BodyFat dataset"
+)
+# Summary statistics
+summary(bodyfat)
+```
+For this project, the response variable is BodyFat, which represents the percentage of body fat for each individual. The explanatory variables selected are Age, Weight, Height, Abdomen, Chest, and Hip. These variables were chosen because they represent demographic characteristics, overall body size, and body circumference measurements that are likely to be associated with body fat percentage.
+```{r, echo=FALSE}
+bf <- subset(bodyfat,
+             select = c(BodyFat, Age, Weight, Height, Abdomen, Chest, Hip))
+summary(bf)
+```
+## **Methods**
+### **Exploratory Data Analysis**
+### 1. Univariate Analysis
+```{r, fig.width=12, fig.height=8, echo=FALSE}
+# Histogram of BodyFat
+hist(bf$BodyFat,
+     main = "Histogram of Body Fat Percentage",
+     xlab = "Body Fat Percentage",
+     col = "lightblue",
+     border = "black")
+# Display multiple histograms of explanatory variables in one plot
+
+hist(bf$Age, main="Age", xlab="Age", col="lightgray")
+hist(bf$Weight, main="Weight", xlab="Weight", col="lightgray")
+hist(bf$Height, main="Height", xlab="Height", col="lightgray")
+hist(bf$Abdomen, main="Abdomen", xlab="Abdomen", col="lightgray")
+hist(bf$Chest, main="Chest", xlab="Chest", col="lightgray")
+hist(bf$Hip, main="Hip", xlab="Hip", col="lightgray")
+```
+The histograms summarize the distributions of the response and explanatory variables. BodyFat values are mainly concentrated between 10% and 30%, with a slight right skew. Age is relatively evenly distributed, while Weight shows a mild right-skewed pattern. Height appears approximately symmetric with limited variation. The body measurement variables (Abdomen, Chest, and Hip) display roughly bell-shaped distributions with a few higher observations. 
+
+### 2. Bivariate Analysis
+
+*Scatterplot*
+
+```{r, echo=FALSE}
+#Scatterplot: BodyFat vs Age
+ggplot(data = bf,
+       aes(x = Age, y = BodyFat)) +
+  geom_point(color = "lightpink") +
+  geom_smooth(method = "lm") +
+  labs(title = "Body Fat vs Age",
+       x = "Age",
+       y = "Body Fat Percentage") +
+  theme_minimal()
+
+#Scatterplot: BodyFat vs Weight
+ggplot(data = bf,
+       aes(x = Weight, y = BodyFat)) +
+  geom_point(color = "lightgreen") +
+  geom_smooth(method = "lm") +
+  labs(title = "Body Fat vs Weight",
+       x = "Weight",
+       y = "Body Fat Percentage") +
+  theme_minimal()
+#The plot indicates that weight may also be positively associated with body fat percentage.
+
+#Scatterplot: BodyFat vs Height
+ggplot(data = bf,
+       aes(x = Height, y = BodyFat)) +
+  geom_point(color = "yellow") +
+  geom_smooth(method = "lm") +
+  labs(title = "Body Fat vs Height",
+       x = "Height",
+       y = "Body Fat Percentage") +
+  theme_minimal()
+#The plot indicates that Height may be negetively associated with body fat percentage.
+
+# Scatterplot: BodyFat vs Abdomen
+ggplot(data = bf,
+       aes(x = Abdomen, y = BodyFat)) +
+  geom_point(color = "purple") +
+  geom_smooth(method = "lm") +
+  labs(title = "Body Fat vs Abdomen Circumference",
+       x = "Abdomen Circumference",
+       y = "Body Fat Percentage") +
+  theme_minimal()
+#The scatterplot shows a positive relationship between abdomen circumference and body fat percentage.
+
+#Scatterplot: BodyFat vs Chest
+ggplot(data = bf,
+       aes(x = Chest, y = BodyFat)) +
+  geom_point(color = "red") +
+  geom_smooth(method = "lm") +
+  labs(title = "Body Fat vs Chest",
+       x = "Chest",
+       y = "Body Fat Percentage") +
+  theme_minimal()
+#The plot indicates that Chest may also be positively associated with body fat percentage.
+
+#Scatterplot: BodyFat vs Hip
+ggplot(data = bf,
+       aes(x = Hip, y = BodyFat)) +
+  geom_point(color = "orange") +
+  geom_smooth(method = "lm") +
+  labs(title = "Body Fat vs Hip",
+       x = "Hip",
+       y = "Body Fat Percentage") +
+  theme_minimal()
+#The plot indicates that Hip may also be positively associated with body fat percentage.
+```
+
+ - The scatterplots show the relationships between BodyFat and the explanatory variables. BodyFat shows a weak positive relationship with Age, suggesting that body fat percentage tends to increase slightly with age, although the relationship is not very strong. A stronger positive relationship is observed between BodyFat and Weight, indicating that individuals with higher body weight generally tend to have higher body fat levels. Similarly, Chest and Hip circumferences display moderate to strong positive relationships with BodyFat, indicating that larger body measurements are generally associated with higher body fat levels. 
+ - Height appears to have little relationship with BodyFat, as the data points are widely scattered and the fitted line shows a slight negative trend. In contrast, Abdomen circumference shows a very strong positive linear relationship with BodyFat, suggesting that abdominal measurement is a strong predictor of body fat percentage.
+ - Overall, most body measurement variables show approximately linear relationships with BodyFat, supporting their potential use as explanatory variables in the regression model.
+
+*Correlation Analysis*
+```{r, echo=FALSE}
+# All of the variables like BodyFat, age, weight, abdomen are continuous variables,so, we can use the bf datasets to create correlation matrix directly.
+#Correlation matrix
+corr <- round(cor(bf), 2)
+corr
+# Correlation plot
+ggcorrplot(corr)
+```
+
+ - The correlation matrix and heatmap summarize the relationships among the variables. BodyFat has the strongest positive correlation with Abdomen (0.81), followed by Chest (0.70), Hip (0.63), and Weight (0.61), indicating that larger body measurements are associated with higher body fat levels. Height shows almost no relationship with BodyFat (-0.09), while Age has only a weak positive correlation (0.29).
+ - Several explanatory variables are also highly correlated with each other. For example, Weight is strongly correlated with Hip (0.94), Abdomen (0.89), and Chest (0.89), and Abdomen is highly correlated with Chest and Hip. These strong correlations suggest potential multicollinearity among body measurement variables, which should be considered when building the regression model.
+
+### 3. Missing Values Treatment
+```{r, echo=FALSE}
+# Count missing values
+missing_table <- data.frame(
+  Variable = names(bf),
+  Missing_Values = colSums(is.na(bf))
+)
+
+kable(
+  missing_table,
+  caption = "Table: Number of missing values in each variable"
+)
+```
+There are no missing values in BodyFat, Age, Weight, Height, Abdomen, Chest and Hip.
+
+### 4. Outlier Treatment
+Potential outliers were examined using boxplots. Outliers are important because they may influence the fitted regression line and affect the interpretation of the model.
+```{r, fig.width=15, fig.height=8, echo=FALSE}
+par(mfrow = c(2,4))
+boxplot(bf$BodyFat,
+        main="BodyFat",
+        col="lightblue",
+        pch=19,
+        cex=1.5)
+
+boxplot(bf$Age,
+        main="Age",
+        col="lightpink",
+        pch=19,
+        cex=1.5)
+
+boxplot(bf$Weight,
+        main="Weight",
+        col="lightgreen",
+        pch=19,
+        cex=1.5)
+
+boxplot(bf$Height,
+        main="Height",
+        col="yellow",
+        pch=19,
+        cex=1.5)
+
+boxplot(bf$Abdomen,
+        main="Abdomen",
+        col="purple",
+        pch=19,
+        cex=1.5)
+
+boxplot(bf$Chest,
+        main="Chest",
+        col="red",
+        pch=19,
+        cex=1.5)
+
+boxplot(bf$Hip,
+        main="Hip",
+        col="orange",
+        pch=19,
+        cex=1.5)
+par(mfrow = c(1,1))
+```
+These boxplots provide a visual summary of the distribution of the variables and help identify potential outliers. Most observations fall within a reasonable range around the median. However, several potential outliers are visible in variables such as BodyFat, Weight, Height, Abdomen, Chest, and Hip. 
+
+Based on the plots, some of these outliers appear unrealistic in practical contexts. For example, BodyFat and Weight exhibit unusually high values that are far beyond the interquartile range and noticeably separated from the bulk of the data. Height shows a notably low observation that deviates substantially from the typical range of adult measurements. Similarly, Abdomen, Chest, and Hip display multiple extreme upper values that are significantly distant from the main distribution, suggesting abnormal body measurements.
+
+Because of their magnitude and distance from the central distribution, these outliers are unlikely to represent typical real-life observations and may be caused by measurement errors or data entry issues. Although these observations are retained in the dataset for completeness, their influence will be considered in the regression analysis, as they may disproportionately affect model estimates and reduce the reliability of the results.
+
+### 5. Variable Transformation
+
+ - Variable transformation may be considered if a variable shows strong skewness or a nonlinear relationship with the response variable. 
+ - Based on the histograms and scatterplots from the exploratory analysis, the selected variables appear reasonably distributed and show approximately linear relationships with the response variable. Therefore, no variable transformation is applied at this stage of the analysis.
+ 
+### 6. Variable creation
+In this project the analysis focuses on the original variables and all of these variables are continues varaible. This can  keep the model simple and interpretable. Therefore, no additional variables are created at this stage.
+
+### **Training and Testing Sets**
+I partitioned the data set into a training set and a testing set. Spliting the data into two subsets can make the model be trained on one subset and evaluated on new, unseen data. So, I  use a random sampling approach  to split the data, where 75% of the observations were assigned to the training set and the remaining 25% to the testing set. A random seed was set to ensure reproducibility of the results.
+```{r}
+#The dataset was randomly divided into training and testing sets using a 75%–25% split.
+set.seed(123)
+sample_size <- floor(0.75 * nrow(bf))
+train_index <- sample(seq_len(nrow(bf)), size = sample_size)
+train <- bf[train_index, ]
+test <- bf[-train_index, ]
+```
+The training set was used to build the models, while the testing set was used to evaluate predictive performance on unseen data. This approach helps assess whether the models generalize well beyond the sample used for estimation.
+
+### **Similarity Analysis for Training and Testing Sets**
+I will verify that the training and testing datasets are similar by comparing numerical summaries such as means and standard deviations, as well as examining the distribution of the response variable.
+
+1. Summary statistics
+```{r, echo=FALSE}
+stats <- data.frame(
+  Variable = c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip"),
+  Full_Mean = sapply(bf[,c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip")], mean),
+  Train_Mean = sapply(train[,c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip")], mean),
+  Test_Mean = sapply(test[,c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip")], mean)
+)
+kable(stats, caption = "Comparison of Mean Across Dataset")
+```
+For the mean comparison, the values of  BodyFat, Age, Weight, Height, Abdomen, Chest, and Hip, are very similar across the three datasets. Although slight differences exist, like BodyFat mean is 19.15 for the full dataset, 19.32 for the training set, and 18.64 for the testing set, these variations are small and expected due to random sampling.
+
+```{r, echo=FALSE}
+stats <- data.frame(
+  Variable = c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip"),
+  Full_SD = sapply(bf[,c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip")], sd),
+  Train_SD = sapply(train[,c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip")], sd),
+  Test_SD = sapply(test[,c("BodyFat","Age","Weight","Height","Abdomen","Chest","Hip")], sd)
+)
+kable(stats, caption = "Comparison of Standard Deviation Across Dataset")
+
+```
+Similarly, the standard deviations are also comparable across the datasets. For example, the standard deviation of BodyFat is 8.37 in the full dataset, 8.50 in the training set, and 8.02 in the testing set. Other variables, such as Weight and Abdomen, also show similar levels of variability across datasets.
+The summary statistics show that the means and standard deviations of all variables are generally almost consistent across the full dataset, training set, and testing set.
+
+Therefore, the summary statistics indicate that the means and standard deviations of all variables are generally consistent across the full dataset, training set, and testing set. Only minor differences are observed, which are expected due to random sampling. This suggests that the random split preserves both the central tendency and variability of the data. Therefore, the training and testing sets are representative of the original dataset, making sure that the model evaluation based on this split is reliable and not affected by sampling bias.
+
+2. Distribution
+
+The distribution of the response variable (BodyFat) was compared across the full dataset, training set, and testing set using histograms.
+```{r, echo=FALSE}
+hist(bf$BodyFat, main="Full Data", xlab="BodyFat")
+hist(train$BodyFat, main="Training Data", xlab="BodyFat")
+hist(test$BodyFat, main="Testing Data", xlab="BodyFat")
+```
+
+The histograms of BodyFat for the full dataset, training set, and testing set show similar distribution patterns. In all three datasets, BodyFat values are concentrated mainly between 10 and 30, with a peak around the range of 15 to 25. Besides, the overall shape of the distributions appears approximately symmetric with a slight right skew, because a few observations extend to higher BodyFat values. Although the testing set shows slightly fewer extreme values due to its smaller sample size, the general distribution remains consistent with the full and training datasets.
+
+Therefore, these results indicate that the random split preserves the distribution of the response variable. Therefore, the training and testing sets are comparable, supporting the validity of the model evaluation based on this data partition.
+
+### **Multiple Linear Regression Model**
+To examine the relationship between body measurements and body fat percentage, a multiple linear regression model was applied. This method is appropriate because the response variable(BodyFat)  is continuous, and the objective is to quantify how changes in explanatory variables affect body fat percentage. The regression model is specified as **BodyFat = β0 + β1(Age) + β2(Weight) + β3(Height) + β4(Abdomen) + β5(Chest) + β6(Hip) + ε**.
+
+1. Regression Results
+```{r, echo=FALSE}
+model <- lm(BodyFat ~ Age + Weight + Height + Abdomen + Chest + Hip, data = train)
+summary(model)
+#Coefficent plot
+plot_summs(model, scale = TRUE)
+```
+
+The multiple linear regression results show that abdomen is the most significant predictor of body fat because p < 0.001, indicating a strong positive relationship. 
+
+In contrast, other variables such as Age, Weight, Height, Chest, and Hip are not statistically significant and have limited influence when controlling for other factors.
+
+The coefficient plot further supports these findings by visually illustrating that abdomen has the largest and most distinct effect compared to other variables. The confidence interval for abdomen does not cross zero, reinforcing its statistical significance, while the intervals for other variables overlap with zero, indicating weaker or insignificant effects. 
+
+This also helps explain why the coefficient for weight becomes negative in the regression model, despite showing a positive relationship in the scatter plot. Since abdomen is a stronger predictor and highly correlated with weight, controlling for abdomen reduces the direct contribution of weight to body fat. As a result, the remaining variation in weight may reflect lean mass rather than fat, leading to a negative coefficient.
+
+Overall, these results suggest that body measurements are useful predictors of body fat, with the abdomen playing a dominant role in the model.
+
+2. Evaluate the model's performance
+
+Diagnostic Results
+```{r, echo=FALSE}
+plot(model)
+```
+
+The Residuals vs Fitted plot shows that the residuals are generally randomly scattered around zero, which suggests that the linearity assumption is reasonably satisfied. There is no clear systematic pattern in the residuals, indicating that the linear model provides an appropriate fit to the data.
+
+The Normal Q-Q plot indicates that most of the residuals lie close to the reference line, suggesting that the residuals are approximately normally distributed. Some slight deviations are observed at the tails, which may indicate minor departures from normality. However, these deviations are not substantial, and the normality assumption is generally satisfied.
+
+The Scale-Location plot shows that the spread of the standardized residuals is relatively constant across the range of fitted values. There is no strong evidence of a funnel-shaped pattern, which suggests that the homoscedasticity assumption is reasonably met.
+
+The Residuals vs Leverage plot indicates that most observations have low leverage and do not exert excessive influence on the model.
+
+Overall, the diagnostic plots suggest that the main assumptions of the linear regression model, including linearity, normality, and homoscedasticity, are reasonably satisfied. Therefore, the model is considered appropriate for predicting body fat percentage.
+
+Model Fit
+
+```{r, echo=FALSE}
+pred <- predict(model, newdata = test)
+plot(pred, test$BodyFat,
+     xlab = "Predicted Values",
+     ylab = "Actual Values",
+     main = "Actual vs Predicted")
+abline(0,1,col="red")
+# Calculate MSE
+mse_mlr <- mean((test$BodyFat - pred)^2)
+mse_mlr
+```
+The plot of actual versus predicted values shows a strong positive relationship, indicating that the model provides a good fit to the data. Most points are close to the 45-degree line, suggesting that the predicted values are close to the observed values.
+
+### **Decision tree**
+Review the dataset
+```{r, echo=FALSE}
+tree_bodyfat <- tree(BodyFat ~ Age + Weight + Height + Abdomen + Chest + Hip,
+                     data = train)
+summary(tree_bodyfat)
+```
+
+Creating the regression tree
+
+```{r, echo=FALSE}
+par(mar = c(5, 4, 4, 2))
+plot(tree_bodyfat)
+text(tree_bodyfat, pretty = 0, cex = 0.7)
+tree_pred <- predict(tree_bodyfat, newdata = test)
+```
+
+Then, find the best size of tree
+
+```{r, echo=FALSE}
+set.seed(123)
+cv.tree.bodyfat <- cv.tree(tree_bodyfat)
+sizes <- cv.tree.bodyfat$size
+devs <- round(cv.tree.bodyfat$dev, 2)
+cv_table_wide <- rbind(
+  "Tree Size" = sizes,
+  "Deviance" = devs
+)
+kable(cv_table_wide, caption = "Cross-Validation Results for Tree Pruning")
+plot(cv.tree.bodyfat$size, cv.tree.bodyfat$dev, type = "b",
+     xlab = "Tree Size", ylab = "Deviance",
+     main = "Cross-Validation for Tree Pruning")
+```
+
+From the Cross-Validation, I found that the best size= 10, then I will Prune the tree base on the best tree size.
+```{r, echo=FALSE}
+par(mar = c(6, 4, 6, 2))
+prune.bodyfat <- prune.tree(tree_bodyfat, best = 10)
+plot(prune.bodyfat)
+text(prune.bodyfat, pretty = 0, cex = 0.7)
+# pruned tree prediction
+tree_pred_pruned <- predict(prune.bodyfat, newdata = test)
+#Calculate the pruned tree's MSE
+mean((test$BodyFat - tree_pred_pruned)^2)
+```
+The pruned regression tree provides a simplified structure for predicting BodyFat. As shown in the figure, Abdomen is the most important variable, as it appears at the top of the tree and is used in multiple splits. This indicates that abdomen circumference is the strongest predictor of body fat percentage. Besides, the final predicted values at the terminal nodes represent the average BodyFat within each group, showing how different combinations of body measurements lead to different predicted outcomes.
+
+The predictive performance of the pruned tree was evaluated using the testing dataset. The mean squared error (MSE) of the pruned tree is 28.11, which represents the average squared difference between the predicted and actual BodyFat values. This indicates the level of prediction error of the tree model on unseen data.
+
+## **Results**
+The exploratory data analysis shows that BodyFat is positively associated with body measurements such as Abdomen, Weight, Chest, and Hip. Among these variables, Abdomen appears to have the strongest relationship with BodyFat, as higher abdomen circumference is consistently associated with higher body fat levels. The distributions of the variables are generally well-behaved, with no extreme anomalies observed.
+
+### Regression Results
+The multiple linear regression results indicate that several explanatory variables have a significant impact on BodyFat. Abdomen is found to be the most significant predictor, suggesting that increases in abdomen circumference are strongly associated with higher body fat percentage. Other variables such as Weight, Chest, and Hip also contribute to the model, although their effects are relatively smaller. In addition, the overall model fit, as indicated by the R-squared value, suggests that the regression model explains a substantial portion of the variation in BodyFat. Besides, the Mean Squared Error (MSE) of the model on the testing dataset is 17.75, indicating that the model provides relatively accurate predictions. This indicates that body measurements are useful predictors of body fat percentage.
+
+### Test Set Performance
+The predictive performance of the models was evaluated using the testing dataset. The regression model achieved a relatively low prediction error, indicating strong generalization ability. In comparison, the regression tree model produced a testing mean squared error (MSE) of approximately 28.11, suggesting slightly lower predictive accuracy despite its ability to capture nonlinear relationships. Overall, the regression model demonstrates better predictive performance, while the regression tree offers greater flexibility and interpretability.
+
+## **Limitations**
+There are some limitations in this study. First, the dataset is relatively small, which may limit the generalizability of the results. A larger dataset could provide more reliable estimates and improve model performance.
+
+Second, the analysis is limited to a small number of variables, potentially omitting other important factors that influence body fat percentage, such as lifestyle, diet, and physical activity.
+
+Third, the multiple linear regression model assumes a linear relationship between the variables and BodyFat, which may not fully capture complex patterns in the data. Although the regression tree model addresses non-linearity, it may suffer from instability and sensitivity to small changes in the data.
+
+Finally, the evaluation is based on a single random train-test split. Different splits may lead to slightly different results, and more robust validation methods such as cross-validation could provide more reliable performance estimates.
+
+## **Conclusions and Discussion**
+I examined the relationship between body measurements and body fat percentage using multiple linear regression and regression tree models. The results show that Abdomen is the most important predictor of BodyFat, highlighting the strong association between abdominal measurements and body fat levels.
+
+The multiple linear regression model provides a clear and interpretable understanding of how each variable affects BodyFat, and it demonstrates strong predictive performance. Besides, the regression tree model captures non-linear relationships and interactions among variables, offering additional insights into the structure of the data.
+
+However, the regression model generally performs better in terms of prediction accuracy, suggesting that the relationship between body measurements and BodyFat is largely linear.
+
+Overall, the analysis highlights that body fat percentage is closely linked to physical body measurements, particularly abdomen circumference. This suggests that variations in body fat can be largely explained by differences in body structure and fat distribution patterns.
+
+## **References**
+Xie, Y., Allaire, J. J., & Grolemund, G. (2021). R Markdown: *The definitive guide*. https://bookdown.org/yihui/rmarkdown/
+
+RStudio. (n.d.). *R Markdown*. https://rmarkdown.rstudio.com/
+
+R for the Rest of Us. (2019). *How to make beautiful tables in R*. https://rfortherestofus.com/2019/11/how-to-make-beautiful-tables-in-r/
+
+Wickham, H. et al. (n.d.). *ggplot2 specifications*. https://ggplot2.tidyverse.org/articles/ggplot2-specs.html
+
+Course Material. (2026). *Introduction to R Markdown: A student's guide to writing, coding, and reporting in R*
